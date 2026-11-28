@@ -8,6 +8,7 @@ import '../tracker.dart';
 import '../visit_flow.dart';
 import '../widgets.dart';
 import 'customers.dart';
+import 'plans.dart';
 import 'shell.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -92,6 +93,23 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           const _DayCard(),
+          const SizedBox(height: 10),
+          CardBox(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlansScreen())),
+            child: const Row(children: [
+              Icon(Icons.event_note_rounded, color: HootColors.blue),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('خططي للزيارات', style: TextStyle(fontWeight: FontWeight.w900)),
+                  Text('اعمل خطتك اليومية أو الأسبوعية أو الشهرية وابعثها لمديرك للاعتماد',
+                      style: TextStyle(fontSize: 12, color: HootColors.muted)),
+                ]),
+              ),
+              Icon(Icons.chevron_left_rounded),
+            ]),
+          ),
           const SizedBox(height: 14),
           _kpiRow(),
           if (_openTasks > 0) ...[
