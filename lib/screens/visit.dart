@@ -9,8 +9,8 @@ import '../state.dart';
 import '../theme.dart';
 import '../tracker.dart';
 import '../widgets.dart';
-import 'collection.dart';
-import 'order.dart';
+import 'chatter.dart';
+import 'record.dart';
 
 /// The running (or finished) visit: purpose, checklist, tasks of the
 /// customer, photos, order, collection, notes, and check-out.
@@ -282,17 +282,12 @@ class _VisitScreenState extends State<VisitScreen> {
           childAspectRatio: 0.95,
           children: [
             if (app.orderAllowed)
-              _action(Icons.add_shopping_cart_rounded, 'طلبية', HootColors.blue, () async {
-                final ok = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(builder: (_) => OrderScreen(partner: partner, visitId: widget.visitId)));
-                if (ok == true) _load();
-              }),
-            if (app.collectionAllowed)
-              _action(Icons.payments_rounded, 'تحصيل', HootColors.greenDark, () async {
-                final ok = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(builder: (_) => CollectionScreen(partner: partner, visitId: widget.visitId)));
-                if (ok == true) _load();
-              }),
+              _action(Icons.add_shopping_cart_rounded, 'طلبية', HootColors.blue, () => _newDoc('sale.order', 'طلبية جديدة', partner)),
+            if (app.collectionAllowed) ...[
+              _action(Icons.payments_rounded, 'سند قبض', HootColors.greenDark, () => _newDoc('account.payment', 'سند قبض نقدي', partner)),
+              _action(Icons.description_rounded, 'شيك PDC', const Color(0xFF0B8F8F), () => _newDoc('pdc.wizard', 'شيك آجل PDC', partner)),
+            ],
+            _action(Icons.assignment_return_rounded, 'مرتجع', HootColors.danger, () => _newDoc('account.move', 'مرتجع (إشعار دائن)', partner)),
             _action(Icons.photo_camera_rounded, 'صورة (${intOf(v['photo_count'])})', HootColors.navy, _photo),
             _action(Icons.edit_note_rounded, 'ملاحظة', const Color(0xFFE08A00), () async {
               final t = await askText(context, title: 'ملاحظات الزيارة', hint: 'اكتب ملاحظتك');
@@ -300,6 +295,14 @@ class _VisitScreenState extends State<VisitScreen> {
               _note.text = _note.text.isEmpty ? t : '${_note.text}\n$t';
               await _saveNote();
               if (mounted) setState(() {});
+            }),
+            _action(Icons.badge_rounded, 'بطاقة العميل', const Color(0xFF7B5CC4), () async {
+              await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => RecordScreen(model: 'res.partner', id: intOf(partner['id']))));
+            }),
+            _action(Icons.forum_rounded, 'منشن / نشاط', HootColors.muted, () async {
+              await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => ChatterScreen(model: 'hff.visit', id: widget.visitId, title: strOf(partner['name']))));
             }),
           ],
         ),
@@ -352,15 +355,36 @@ class _VisitScreenState extends State<VisitScreen> {
                 : null),
         for (final q in checklist) _question(q),
       ],
-      if (listOf(v['orders']).isNotEmpty || listOf(v['collections']).isNotEmpty) ...[
+      if (listOf(v['orders']).isNotEmpty || listOf(v['collections']).isNotEmpty || listOf(v['docs']).isNotEmpty) ...[
         const SectionTitle('المسجّل بالزيارة'),
         for (final o in listOf(v['orders']))
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
+            onTap: () async {
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecordScreen(model: 'sale.order', id: intOf(o['id']))));
+              _load();
+            },
             leading: const Icon(Icons.receipt_long_rounded, color: HootColors.blue),
             title: Text('طلبية ${strOf(o['name'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
             trailing: Text('${money(o['amount'])} ${app.currency}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        for (final d in listOf(v['docs']))
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            onTap: () async {
+              await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => RecordScreen(model: strOf(d['model']), id: intOf(d['res_id']))));
+              _load();
+            },
+            leading: Icon(
+                const {'payment': Icons.payments_rounded, 'pdc': Icons.description_rounded, 'refund': Icons.assignment_return_rounded}[
+                        strOf(d['kind'])] ??
+                    Icons.insert_drive_file_rounded,
+                color: strOf(d['kind']) == 'refund' ? HootColors.danger : HootColors.greenDark),
+            title: Text(strOf(d['name']), style: const TextStyle(fontWeight: FontWeight.w700)),
+            trailing: Text('${money(d['amount'])} ${app.currency}', style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         for (final c in listOf(v['collections']))
           ListTile(
@@ -381,6 +405,11 @@ class _VisitScreenState extends State<VisitScreen> {
         CardBox(child: Text(strOf(v['outcome']), style: const TextStyle(fontWeight: FontWeight.w800))),
       ],
     ]);
+  }
+
+  Future<void> _newDoc(String model, String title, Map<String, dynamic> partner) async {
+    await newDocument(context, model, partner, visitId: widget.visitId, title: title);
+    _load();
   }
 
   String _method(String m) => const {'cash': 'نقدي', 'cheque': 'شيك', 'transfer': 'تحويل'}[m] ?? m;

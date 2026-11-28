@@ -10,6 +10,9 @@ import '../theme.dart';
 import '../tracker.dart';
 import '../visit_flow.dart';
 import '../widgets.dart';
+import 'account.dart';
+import 'chatter.dart';
+import 'record.dart';
 
 /// 'route' (my route) / 'nearby' / 'all'
 final customersScope = ValueNotifier<String>('route');
@@ -251,6 +254,61 @@ class _CustomerScreenState extends State<CustomerScreen> {
     }
   }
 
+  int? get _visitHere {
+    final cv = app.currentVisit;
+    if (cv != null && intOf(mapOf(cv['partner'])['id']) == intOf(widget.partner['id'])) return intOf(cv['id']);
+    return null;
+  }
+
+  Widget _actions(Map<String, dynamic> c) {
+    final p = {'id': widget.partner['id'], 'name': c['name'] ?? widget.partner['name']};
+    Widget tile(IconData icon, String label, Color color, VoidCallback onTap) => Material(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, color: color, size: 26),
+              const SizedBox(height: 4),
+              Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+            ]),
+          ),
+        );
+    Future<void> doc(String model, String title) async {
+      await newDocument(context, model, p, visitId: _visitHere, title: title);
+      _load();
+    }
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 0.95,
+      children: [
+        tile(Icons.badge_rounded, 'بطاقة العميل', HootColors.navy, () async {
+          await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => RecordScreen(model: 'res.partner', id: intOf(widget.partner['id']))));
+          _load();
+        }),
+        tile(Icons.receipt_long_rounded, 'كشف الحساب', HootColors.blue,
+            () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LedgerScreen(partner: p)))),
+        tile(Icons.folder_open_rounded, 'المستندات', const Color(0xFF7B5CC4),
+            () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DocsScreen(partner: p)))),
+        tile(Icons.add_shopping_cart_rounded, 'طلبية', HootColors.blue, () => doc('sale.order', 'طلبية جديدة')),
+        tile(Icons.payments_rounded, 'سند قبض', HootColors.greenDark, () => doc('account.payment', 'سند قبض نقدي')),
+        tile(Icons.description_rounded, 'شيك PDC', const Color(0xFF0B8F8F), () => doc('pdc.wizard', 'شيك آجل PDC')),
+        tile(Icons.assignment_return_rounded, 'مرتجع', HootColors.danger, () => doc('account.move', 'مرتجع (إشعار دائن)')),
+        tile(Icons.forum_rounded, 'ملاحظات وأنشطة', const Color(0xFFE08A00), () async {
+          await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ChatterScreen(model: 'res.partner', id: intOf(widget.partner['id']), title: strOf(p['name']))));
+        }),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = _c ?? widget.partner;
@@ -311,6 +369,8 @@ class _CustomerScreenState extends State<CustomerScreen> {
                 ),
             ]),
           ),
+          const SizedBox(height: 10),
+          _actions(c),
           if (_error != null) ErrorRetry(_error!, _load),
           if (_c == null && _error == null)
             const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator())),
