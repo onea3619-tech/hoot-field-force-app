@@ -5,6 +5,7 @@ import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'login.dart';
 import 'shell.dart';
 
@@ -118,8 +119,7 @@ class _PinScreenState extends State<PinScreen> {
                 }))
             : null,
         actions: [
-          IconButton(tooltip: 'تسجيل خروج', onPressed: _logout, icon: const Icon(Icons.logout_rounded)),
-        ],
+          IconButton(tooltip: 'تسجيل خروج', onPressed: _logout, icon: const Icon(Icons.logout_rounded)), const WdsBadge()],
       ),
       body: SafeArea(child: _loading ? const Center(child: CircularProgressIndicator()) : _body()),
     );

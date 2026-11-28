@@ -7,6 +7,7 @@ import '../main.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../wds.dart';
 
 /// Quick order from inside the visit: search items, set quantities, send as a
 /// quotation (draft sale order) in Odoo with the customer's pricelist.
@@ -139,7 +140,7 @@ class _OrderScreenState extends State<OrderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(actions: const [WdsBadge()],
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('طلبية جديدة', style: TextStyle(fontWeight: FontWeight.w900)),
           Text('${strOf(widget.partner['name'])}${_pricelist.isEmpty ? '' : ' · $_pricelist'}',

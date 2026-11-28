@@ -8,6 +8,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../tracker.dart';
 import '../widgets.dart';
+import '../wds.dart';
 
 const planStateLabels = {
   'draft': 'مسودة',
@@ -80,7 +81,7 @@ class _PlansScreenState extends State<PlansScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('خططي للزيارات', style: TextStyle(fontWeight: FontWeight.w900))),
+      appBar: AppBar(actions: const [WdsBadge()], title: const Text('خططي للزيارات', style: TextStyle(fontWeight: FontWeight.w900))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _open(),
         icon: const Icon(Icons.add_rounded),
@@ -336,8 +337,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
           title: Text(_id == null ? 'خطة جديدة' : 'خطة ${planPeriodLabels[_period] ?? ''}',
               style: const TextStyle(fontWeight: FontWeight.w900)),
           actions: [
-            if (_id != null && _editable) IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline_rounded)),
-          ],
+            if (_id != null && _editable) IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline_rounded)), const WdsBadge()],
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -529,7 +529,7 @@ class _CustomerPickerState extends State<CustomerPicker> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('اختر العميل')),
+      appBar: AppBar(actions: const [WdsBadge()], title: const Text('اختر العميل')),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

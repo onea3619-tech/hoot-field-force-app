@@ -11,6 +11,7 @@ import '../photo.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'chatter.dart';
 
 /// Any Odoo document (sale order, payment, PDC, credit note, customer card)
@@ -297,8 +298,7 @@ class _RecordScreenState extends State<RecordScreen> {
                     builder: (_) => ChatterScreen(model: widget.model, id: _id!, title: _name.isEmpty ? _title : _name))),
                 icon: const Icon(Icons.forum_rounded),
               ),
-            ],
-          ],
+            ], const WdsBadge()],
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())

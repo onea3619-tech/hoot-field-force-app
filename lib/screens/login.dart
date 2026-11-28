@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'pin.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -116,6 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ]),
           ),
+          const WdsSignature(),
         ]),
       ),
     );

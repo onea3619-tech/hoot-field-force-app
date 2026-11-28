@@ -7,6 +7,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../visit_flow.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'customers.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -58,7 +59,7 @@ class _TasksScreenState extends State<TasksScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('المهام', style: TextStyle(fontWeight: FontWeight.w900))),
+      appBar: AppBar(actions: const [WdsBadge()], title: const Text('المهام', style: TextStyle(fontWeight: FontWeight.w900))),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

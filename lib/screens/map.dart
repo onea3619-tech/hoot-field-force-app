@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../tracker.dart';
 import '../visit_flow.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'customers.dart';
 
 /// Today's plan and nearby customers on OpenStreetMap.
@@ -168,8 +169,7 @@ class _MapScreenState extends State<MapScreen> {
       appBar: AppBar(
         title: const Text('الخريطة', style: TextStyle(fontWeight: FontWeight.w900)),
         actions: [
-          IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded)),
-        ],
+          IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded)), const WdsBadge()],
       ),
       body: Stack(children: [
         FlutterMap(

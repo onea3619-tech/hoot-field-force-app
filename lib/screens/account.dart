@@ -8,6 +8,7 @@ import '../main.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'record.dart';
 
 /// كشف حساب العميل with running balance, printable as PDF.
@@ -98,7 +99,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
           const Text('كشف الحساب', style: TextStyle(fontWeight: FontWeight.w900)),
           Text(strOf(widget.partner['name']), style: const TextStyle(fontSize: 12, color: HootColors.muted)),
         ]),
-        actions: [IconButton(tooltip: 'طباعة', onPressed: _print, icon: const Icon(Icons.print_rounded))],
+        actions: [IconButton(tooltip: 'طباعة', onPressed: _print, icon: const Icon(Icons.print_rounded)), const WdsBadge()],
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -180,7 +181,7 @@ class _DocsScreenState extends State<DocsScreen> {
       length: docKinds.length,
       initialIndex: widget.initial,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AppBar(actions: const [WdsBadge()],
           title: Text(strOf(widget.partner['name']), maxLines: 1, overflow: TextOverflow.ellipsis),
           bottom: TabBar(isScrollable: true, tabs: [for (final k in docKinds) Tab(text: k[1])]),
         ),

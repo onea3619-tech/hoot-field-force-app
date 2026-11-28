@@ -5,6 +5,7 @@ import '../photo.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../wds.dart';
 
 /// Cash / cheque / transfer collected in the field. Accounting receives it in
 /// Odoo and turns it into a customer payment.
@@ -73,7 +74,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(actions: const [WdsBadge()],
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('تحصيل', style: TextStyle(fontWeight: FontWeight.w900)),
           Text(strOf(widget.partner['name']), style: const TextStyle(fontSize: 12, color: HootColors.muted)),

@@ -9,6 +9,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../tracker.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'chatter.dart';
 import 'record.dart';
 
@@ -198,8 +199,7 @@ class _VisitScreenState extends State<VisitScreen> {
             PopupMenuButton<String>(
               onSelected: (s) => s == 'abort' ? _abort() : null,
               itemBuilder: (_) => const [PopupMenuItem(value: 'abort', child: Text('دخلت بالغلط (إلغاء الدخول)'))],
-            ),
-        ],
+            ), const WdsBadge()],
       ),
       body: v == null
           ? (_error != null ? ErrorRetry(_error!, _load) : const Center(child: CircularProgressIndicator()))

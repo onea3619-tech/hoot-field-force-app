@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../tracker.dart';
 import '../visit_flow.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'account.dart';
 import 'chatter.dart';
 import 'record.dart';
@@ -89,7 +90,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w900))),
+      appBar: AppBar(actions: const [WdsBadge()], title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w900))),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -316,7 +317,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
     final lat = c['lat'];
     final lng = c['lng'];
     return Scaffold(
-      appBar: AppBar(title: Text(strOf(c['name']), maxLines: 1, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(actions: const [WdsBadge()], title: Text(strOf(c['name']), maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 110), children: [

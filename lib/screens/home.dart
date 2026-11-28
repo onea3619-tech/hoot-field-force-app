@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../tracker.dart';
 import '../visit_flow.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'customers.dart';
 import 'plans.dart';
 import 'shell.dart';
@@ -81,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ]),
         ),
-        actions: const [_TrackingIcon(), SizedBox(width: 8)],
+        actions: const [_TrackingIcon(), SizedBox(width: 8), WdsBadge()],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -142,6 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const EmptyState('ما في زيارات مخططة لليوم.\nتقدر تعمل زيارة لأي عميل من "العملاء".', icon: Icons.event_available_rounded)
           else
             for (var i = 0; i < _visits.length; i++) _visitTile(i + 1, _visits[i]),
+          const WdsSignature(),
         ]),
       ),
     );

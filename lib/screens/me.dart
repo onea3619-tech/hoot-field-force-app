@@ -6,6 +6,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../visit_flow.dart';
 import '../widgets.dart';
+import '../wds.dart';
 import 'login.dart';
 import 'pin.dart';
 
@@ -96,8 +97,7 @@ class _MeScreenState extends State<MeScreen> {
               PopupMenuItem(value: 'switch', child: Text('تبديل المندوب (PIN)')),
               PopupMenuItem(value: 'logout', child: Text('تسجيل خروج')),
             ],
-          ),
-        ],
+          ), const WdsBadge()],
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -190,6 +190,7 @@ class _MeScreenState extends State<MeScreen> {
             child: Text('Hoot Field Force v$kAppVersion · ${app.company}',
                 style: const TextStyle(color: HootColors.muted, fontSize: 12)),
           ),
+          const WdsSignature(),
         ]),
       ),
     );

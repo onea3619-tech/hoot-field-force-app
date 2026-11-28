@@ -4,6 +4,7 @@ import '../api.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../wds.dart';
 
 /// Odoo chatter of a document in the app style: notes / messages with
 /// @mentions of users and employees, and activities (schedule, mark done).
@@ -131,8 +132,7 @@ class _ChatterScreenState extends State<ChatterScreen> {
       appBar: AppBar(
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
-          IconButton(tooltip: 'نشاط جديد', onPressed: _newActivity, icon: const Icon(Icons.add_alarm_rounded)),
-        ],
+          IconButton(tooltip: 'نشاط جديد', onPressed: _newActivity, icon: const Icon(Icons.add_alarm_rounded)), const WdsBadge()],
       ),
       body: Column(children: [
         Expanded(
