@@ -1,0 +1,41 @@
+name: hoot_field_force
+description: "Hoot Field Force - تطبيق المناديب الميدانيين لمستودع أدوية الحوت"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: 1.2.2
+  shared_preferences: 2.3.3
+  connectivity_plus: 6.1.0
+  google_fonts: 6.2.1
+  url_launcher: 6.3.1
+  font_awesome_flutter: 10.8.0
+  geolocator: ^13.0.1
+  flutter_map: ^7.0.2
+  latlong2: 0.9.1
+  image_picker: ^1.1.2
+  battery_plus: ^6.0.2
+
+dev_dependencies:
+  flutter_launcher_icons: 0.14.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png
+    - assets/logo_full.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"
+  adaptive_icon_background: "#FCFCFE"
+  adaptive_icon_foreground: "assets/icon_fg.png"
+  min_sdk_android: 21
