@@ -262,6 +262,17 @@ class _VisitScreenState extends State<VisitScreen> {
           ]),
         ]),
       ),
+      if (strOf(v['plan_note']).isNotEmpty) ...[
+        const SizedBox(height: 10),
+        CardBox(
+          color: const Color(0xFFEEF4FF),
+          child: Row(children: [
+            const Icon(Icons.event_note_rounded, color: HootColors.blue),
+            const SizedBox(width: 10),
+            Expanded(child: Text('المخطط: ${strOf(v['plan_note'])}', style: const TextStyle(fontWeight: FontWeight.w700))),
+          ]),
+        ),
+      ],
       if (_running) ...[
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(

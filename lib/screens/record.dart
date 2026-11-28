@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
 import '../api.dart';
 import '../main.dart';
+import '../photo.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -15,11 +17,12 @@ import 'chatter.dart';
 /// shown with the same fields, rules and buttons as its Odoo form, read from
 /// the server for the logged-in user.
 class RecordScreen extends StatefulWidget {
-  const RecordScreen({super.key, required this.model, this.id, this.context = const {}, this.title});
+  const RecordScreen({super.key, required this.model, this.id, this.context = const {}, this.title, this.wizard = false});
   final String model;
   final int? id;
   final Map<String, dynamic> context;
   final String? title;
+  final bool wizard;
 
   @override
   State<RecordScreen> createState() => _RecordScreenState();
@@ -177,7 +180,50 @@ class _RecordScreenState extends State<RecordScreen> {
       final res = await api.rpc('rec/button', {'model': widget.model, 'id': _id, 'button': b['name'], 'context': widget.context});
       setState(() => _apply(res));
       app.touch();
-      if (mounted && strOf(res['note']).isEmpty) toast(context, 'تم: ${strOf(b['string'])}');
+      final handled = await _afterAction(res);
+      if (mounted && !handled && strOf(res['note']).isEmpty) toast(context, 'تم: ${strOf(b['string'])}');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  /// PDF to print, wizard to fill or document to open, as returned by an Odoo button.
+  Future<bool> _afterAction(Map<String, dynamic> res) async {
+    if (!mounted) return false;
+    if (strOf(res['pdf']).isNotEmpty) {
+      await Printing.layoutPdf(onLayout: (_) async => base64Decode(strOf(res['pdf'])), name: strOf(res['filename']));
+      return true;
+    }
+    final wiz = mapOf(res['wizard']);
+    if (wiz.isNotEmpty) {
+      final done = await Navigator.of(context).push<bool>(MaterialPageRoute(
+          builder: (_) => RecordScreen(
+                model: strOf(wiz['model']),
+                title: strOf(wiz['title']).isEmpty ? null : strOf(wiz['title']),
+                context: mapOf(wiz['context']),
+                wizard: true,
+              )));
+      if (done == true && _id != null) await _load();
+      return true;
+    }
+    final open = mapOf(res['open']);
+    if (open.isNotEmpty) {
+      await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => RecordScreen(model: strOf(open['model']), id: intOf(open['id']))));
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> _wizardButton(Map<String, dynamic> b) async {
+    setState(() => _busy = true);
+    try {
+      final res = await api.rpc('rec/wizard_run',
+          {'model': widget.model, 'values': _values, 'button': b['name'], 'context': widget.context});
+      if (!mounted) return;
+      await _afterAction(res);
+      if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
@@ -225,7 +271,7 @@ class _RecordScreenState extends State<RecordScreen> {
   Widget build(BuildContext context) {
     final status = mapOf(_layout['statusbar']);
     return PopScope(
-      canPop: !_dirty,
+      canPop: !_dirty || widget.wizard,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final leave = await confirm(context, 'تغييرات غير محفوظة', 'بدك تطلع بدون حفظ؟', ok: 'خروج بدون حفظ');
@@ -243,7 +289,7 @@ class _RecordScreenState extends State<RecordScreen> {
                   style: const TextStyle(fontSize: 12, color: HootColors.muted)),
           ]),
           actions: [
-            if (!_isNew) ...[
+            if (!_isNew && !widget.wizard) ...[
               IconButton(tooltip: 'طباعة', onPressed: _print, icon: const Icon(Icons.print_rounded)),
               IconButton(
                 tooltip: 'الملاحظات والأنشطة',
@@ -362,7 +408,17 @@ class _RecordScreenState extends State<RecordScreen> {
           Pill('${lines.length}'),
         ]),
         const SizedBox(height: 6),
-        for (var i = 0; i < lines.length; i++) _lineTile(name, subs, lines[i], i, ro),
+        if (subs.isEmpty)
+          for (final l in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(children: [
+                const Icon(Icons.chevron_left_rounded, size: 18, color: HootColors.muted),
+                Expanded(child: Text(strOf(l['display_name']), style: const TextStyle(fontWeight: FontWeight.w700))),
+              ]),
+            )
+        else
+          for (var i = 0; i < lines.length; i++) _lineTile(name, subs, lines[i], i, ro),
         if (!ro && subs.isNotEmpty)
           OutlinedButton.icon(
             onPressed: () async {
@@ -472,6 +528,20 @@ class _RecordScreenState extends State<RecordScreen> {
 
   Widget _bottomBar() {
     final buttons = listOf(_layout['buttons']).where((b) => _visibleButtons.contains(strOf(b['name']))).toList();
+    if (widget.wizard) {
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: _busy
+              ? const SizedBox(height: 48, child: Center(child: CircularProgressIndicator()))
+              : Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+                  for (final b in buttons)
+                    FilledButton(onPressed: () => _wizardButton(b), child: Text(strOf(b['string']))),
+                  OutlinedButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
+                ]),
+        ),
+      );
+    }
     final canSave = _canWrite && (_dirty || _isNew);
     if (!canSave && buttons.isEmpty) return const SizedBox.shrink();
     return SafeArea(
@@ -612,6 +682,8 @@ class _FieldEditorState extends State<FieldEditor> {
 
   String _textOf(dynamic v) {
     if (v == null || v == false) return '';
+    // an empty box instead of 0 so the rep types the amount without mixing digits
+    if (v is num && v == 0 && const {'integer', 'float', 'monetary'}.contains(_type)) return '';
     if (_type == 'html') return displayValue(widget.field, v);
     if (v is double && v == v.roundToDouble() && _type != 'monetary') return v.toInt().toString();
     return v.toString();
@@ -657,18 +729,24 @@ class _FieldEditorState extends State<FieldEditor> {
       case 'float':
       case 'monetary':
         final numeric = const {'integer', 'float', 'monetary'}.contains(_type);
+        final digits = intOf(widget.field['digits_len']);
         return _wrap(TextField(
           controller: _ctrl,
           focusNode: _focus,
           minLines: 1,
           maxLines: _type == 'char' || numeric ? 1 : 4,
-          keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          maxLength: digits > 0 ? digits : null,
+          inputFormatters: digits > 0 ? [FilteringTextInputFormatter.digitsOnly] : null,
+          keyboardType: digits > 0
+              ? TextInputType.number
+              : (numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text),
           onChanged: (_) => _editing = true,
           onSubmitted: (t) {
             _editing = false;
             widget.onChanged(_parse(t));
           },
-          decoration: InputDecoration(labelText: _label, isDense: true),
+          decoration: InputDecoration(
+              labelText: _label, isDense: true, helperText: digits > 0 ? '$digits أرقام بالضبط' : null),
         ));
       case 'boolean':
         return _wrap(SwitchListTile(
@@ -739,6 +817,7 @@ class _FieldEditorState extends State<FieldEditor> {
         ));
       case 'many2many':
         final tags = widget.value is List ? listOf(widget.value) : <Map<String, dynamic>>[];
+        if (strOf(widget.field['attach_model']).isNotEmpty) return _files(tags);
         return _wrap(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_label, style: const TextStyle(color: HootColors.muted, fontWeight: FontWeight.w700, fontSize: 13)),
           const SizedBox(height: 4),
@@ -761,6 +840,46 @@ class _FieldEditorState extends State<FieldEditor> {
       default:
         return _readonlyView();
     }
+  }
+
+  /// many2many_binary (e.g. cheque image): take a photo or pick from the gallery.
+  Widget _files(List<Map<String, dynamic>> files) {
+    Future<void> add(bool gallery) async {
+      final b64 = await takePhoto(gallery: gallery);
+      if (b64 == null) return;
+      try {
+        final a = await api.rpc('rec/attach', {
+          'model': widget.field['attach_model'],
+          'name': '${strOf(widget.field['string'])} ${DateTime.now().millisecondsSinceEpoch}.jpg',
+          'data': b64,
+          'mimetype': 'image/jpeg',
+        });
+        widget.onChanged([...files, Map<String, dynamic>.from(a as Map)]);
+      } catch (e) {
+        if (mounted) toast(context, errText(e), error: true);
+      }
+    }
+
+    return _wrap(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(_label, style: const TextStyle(color: HootColors.muted, fontWeight: FontWeight.w700, fontSize: 13)),
+      const SizedBox(height: 4),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final f in files)
+          InputChip(
+            avatar: const Icon(Icons.image_rounded, size: 18),
+            label: Text(strOf(f['display_name'])),
+            onDeleted: () => widget.onChanged(files.where((x) => x['id'] != f['id']).toList()),
+          ),
+        ActionChip(
+            avatar: const Icon(Icons.photo_camera_rounded, size: 18),
+            label: const Text('تصوير'),
+            onPressed: () => add(false)),
+        ActionChip(
+            avatar: const Icon(Icons.photo_library_rounded, size: 18),
+            label: const Text('من المعرض'),
+            onPressed: () => add(true)),
+      ]),
+    ]));
   }
 
   Widget _picker({required String text, required VoidCallback onTap, IconData icon = Icons.expand_more_rounded, VoidCallback? clear}) {

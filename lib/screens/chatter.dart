@@ -62,13 +62,24 @@ class _ChatterScreenState extends State<ChatterScreen> {
     );
   }
 
-  Future<void> _mention() async {
+  String _prevText = '';
+  bool _picking = false;
+
+  /// Typing "@" opens the people list (employees of the shared users), like Odoo.
+  Future<void> _onTextChanged(String t) async {
+    final typedAt = t.length == _prevText.length + 1 && t.endsWith('@');
+    _prevText = t;
+    if (!typedAt || _picking) return;
+    _picking = true;
     final p = await _pickPerson();
+    _picking = false;
+    final cur = _text.text;
+    final base = cur.endsWith('@') ? cur.substring(0, cur.length - 1) : cur;
     if (p == null) return;
     _mentions.add(p);
-    final t = _text.text;
-    _text.text = '${t.isEmpty || t.endsWith(' ') ? t : '$t '}@${strOf(p['name'])} ';
+    _text.text = '$base@${strOf(p['name'])} ';
     _text.selection = TextSelection.collapsed(offset: _text.text.length);
+    _prevText = _text.text;
     setState(() {});
   }
 
@@ -77,9 +88,15 @@ class _ChatterScreenState extends State<ChatterScreen> {
     if (body.isEmpty) return;
     setState(() => _sending = true);
     try {
-      final ids = _mentions.where((m) => body.contains('@${strOf(m['name'])}')).map((m) => m['partner_id']).toSet().toList();
-      _apply(await api.rpc('rec/post', {'model': widget.model, 'id': widget.id, 'body': body, 'mentions': ids, 'note': _note}));
+      final seen = <String>{};
+      final ments = [
+        for (final m in _mentions)
+          if (body.contains('@${strOf(m['name'])}') && seen.add('${m['kind']}${m['id']}'))
+            {'kind': m['kind'], 'id': m['id'], 'partner_id': m['partner_id']}
+      ];
+      _apply(await api.rpc('rec/post', {'model': widget.model, 'id': widget.id, 'body': body, 'mentions': ments, 'note': _note}));
       _text.clear();
+      _prevText = '';
       _mentions.clear();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -209,8 +226,6 @@ class _ChatterScreenState extends State<ChatterScreen> {
               ChoiceChip(label: const Text('ملاحظة داخلية'), selected: _note, onSelected: (_) => setState(() => _note = true)),
               const SizedBox(width: 6),
               ChoiceChip(label: const Text('رسالة'), selected: !_note, onSelected: (_) => setState(() => _note = false)),
-              const Spacer(),
-              IconButton(tooltip: 'منشن موظف', onPressed: _mention, icon: const Icon(Icons.alternate_email_rounded, color: HootColors.blue)),
             ]),
             Row(children: [
               Expanded(
@@ -218,6 +233,7 @@ class _ChatterScreenState extends State<ChatterScreen> {
                   controller: _text,
                   minLines: 1,
                   maxLines: 4,
+                  onChanged: _onTextChanged,
                   decoration: const InputDecoration(hintText: 'اكتب ملاحظة… استخدم @ لتذكر موظف', isDense: true),
                 ),
               ),
@@ -263,7 +279,7 @@ class _PeopleSheetState extends State<_PeopleSheet> {
     setState(() => _loading = true);
     try {
       final r = await api.rpc('rec/people', {'q': _q.text.trim()});
-      _people = listOf(r['people']).where((p) => !widget.needUser || p['kind'] == 'user' || p['user_id'] != false).toList();
+      _people = listOf(r['people']).where((p) => !widget.needUser || p['user_id'] != false).toList();
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
   }
@@ -290,7 +306,9 @@ class _PeopleSheetState extends State<_PeopleSheet> {
                   ListTile(
                     leading: Avatar(strOf(p['name']), size: 36),
                     title: Text(strOf(p['name'])),
-                    subtitle: Text(p['kind'] == 'user' ? 'مستخدم' : 'موظف'),
+                    subtitle: Text([strOf(p['job']), if (strOf(p['via']).isNotEmpty) 'على ${strOf(p['via'])}']
+                        .where((x) => x.isNotEmpty)
+                        .join(' · ')),
                     onTap: () => Navigator.pop(context, p),
                   ),
               ]),
@@ -351,8 +369,8 @@ class _ActivitySheetState extends State<_ActivitySheet> {
         'model': widget.model,
         'id': widget.id,
         'type_id': _type,
-        'user_id': _person!['kind'] == 'user' ? _person!['id'] : _person!['user_id'],
-        if (_person!['kind'] == 'employee') 'employee_id': _person!['id'],
+        'user_id': _person!['user_id'],
+        'employee_id': _person!['id'],
         'deadline': ymd(_deadline),
         'summary': _summary.text.trim(),
         'note': _note.text.trim(),

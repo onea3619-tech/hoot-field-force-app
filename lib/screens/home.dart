@@ -195,6 +195,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(strOf(p['city']), style: const TextStyle(fontSize: 12, color: HootColors.muted)),
                 if (p['distance'] != null && canStart)
                   Text('· ${distanceText(p['distance'])}', style: const TextStyle(fontSize: 12, color: HootColors.muted)),
+                if (strOf(v['plan_note']).isNotEmpty || strOf(v['purpose']).isNotEmpty)
+                  Text([strOf(v['purpose']), strOf(v['plan_note'])].where((x) => x.isNotEmpty).join(' · '),
+                      style: const TextStyle(fontSize: 12, color: HootColors.blue)),
                 if (state == 'done')
                   Text('${hhmm(v['checkin'])} · ${numOf(v['duration']).round()} د · ${strOf(v['outcome'])}',
                       style: const TextStyle(fontSize: 12, color: HootColors.muted)),

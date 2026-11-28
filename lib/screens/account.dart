@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../api.dart';
 import '../main.dart';
@@ -44,33 +47,32 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 
   Future<void> _print() async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        content: Row(children: [
+          SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
+          SizedBox(width: 14),
+          Text('جاري تجهيز كشف الحساب…'),
+        ]),
+      ),
+    );
     try {
-      final res = await api.rpc('rec/reports', {'model': 'res.partner'});
-      final reports = listOf(res['reports']);
-      if (!mounted) return;
-      Map<String, dynamic>? pick;
-      if (reports.length == 1) {
-        pick = reports.first;
-      } else {
-        pick = await showModalBottomSheet<Map<String, dynamic>>(
-          context: context,
-          showDragHandle: true,
-          builder: (ctx) => SafeArea(
-            child: ListView(shrinkWrap: true, children: [
-              for (final r in reports)
-                ListTile(
-                  leading: const Icon(Icons.picture_as_pdf_rounded, color: HootColors.danger),
-                  title: Text(strOf(r['name'])),
-                  onTap: () => Navigator.pop(ctx, r),
-                ),
-            ]),
-          ),
-        );
-      }
-      if (pick == null || !mounted) return;
-      await printReport(context, intOf(pick['id']), intOf(widget.partner['id']), dateFrom: ymd(_from), dateTo: ymd(_to));
+      final res = await api.rpc('rec/print', {
+        'report_xmlid': 'flex_hoot_field_force.action_report_partner_statement',
+        'res_id': widget.partner['id'],
+        'date_from': ymd(_from),
+        'date_to': ymd(_to),
+      });
+      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+      final bytes = base64Decode(strOf(res['pdf']));
+      await Printing.layoutPdf(onLayout: (_) async => bytes, name: strOf(res['filename']));
     } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).maybePop();
+        toast(context, errText(e), error: true);
+      }
     }
   }
 

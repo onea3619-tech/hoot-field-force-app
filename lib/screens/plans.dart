@@ -147,7 +147,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
   bool _loading = false;
   bool _dirty = false;
 
-  bool get _editable => _state == 'draft' || _state == 'rejected';
+  bool get _editable => _state == 'draft' || _state == 'rejected' || _state == 'submitted';
   DateTime get _end => planEnd(_period, _start);
 
   List<DateTime> get _days {
@@ -215,10 +215,60 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       if (mounted) toast(context, 'العميل موجود بنفس اليوم', error: true);
       return;
     }
+    final line = {'date': date, 'partner_id': partner['id'], 'partner': partner['name'], 'city': partner['city']};
+    if (!mounted) return;
+    final ok = await _lineDetails(line);
+    if (!ok) return;
     setState(() {
-      _lines.add({'date': date, 'partner_id': partner['id'], 'partner': partner['name'], 'city': partner['city']});
+      _lines.add(line);
       _dirty = true;
     });
+  }
+
+  /// What the rep plans to do at this pharmacy (purpose + details).
+  Future<bool> _lineDetails(Map<String, dynamic> line) async {
+    final note = TextEditingController(text: strOf(line['note']));
+    int? purpose = line['purpose_id'] == null ? null : intOf(line['purpose_id']);
+    final res = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(strOf(line['partner']), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            const Text('شو بدك تعمل بهاي الزيارة؟', style: TextStyle(color: HootColors.muted)),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final p in app.purposes)
+                ChoiceChip(
+                  label: Text(strOf(p['name'])),
+                  selected: purpose == intOf(p['id']),
+                  onSelected: (_) => setSheet(() => purpose = intOf(p['id'])),
+                ),
+            ]),
+            const SizedBox(height: 10),
+            TextField(
+              controller: note,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(labelText: 'التفاصيل (مثلاً: تحصيل الشيك، عرض منتج، متابعة طلبية)'),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تم')),
+          ]),
+        ),
+      ),
+    );
+    if (res != true) return false;
+    line['purpose_id'] = purpose;
+    line['purpose'] = purpose == null
+        ? ''
+        : strOf(app.purposes.firstWhere((p) => intOf(p['id']) == purpose, orElse: () => <String, dynamic>{})['name']);
+    line['note'] = note.text.trim();
+    return true;
   }
 
   Future<void> _save({bool submit = false}) async {
@@ -239,7 +289,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
         'date_from': ymd(_start),
         'rep_note': _note.text.trim(),
         'lines': [
-          for (final l in _lines) {'partner_id': l['partner_id'], 'date': l['date'], 'note': l['note']}
+          for (final l in _lines) {'partner_id': l['partner_id'], 'date': l['date'], 'note': l['note'], 'purpose_id': l['purpose_id']}
         ],
         'submit': submit,
       });
@@ -248,7 +298,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       _state = strOf(p['state']);
       _dirty = false;
       if (!mounted) return;
-      toast(context, submit ? 'تم إرسال الخطة لمديرك 👍' : 'تم حفظ الخطة');
+      toast(context, submit ? 'تم إرسال الخطة لمديرك 👍' : (_state == 'submitted' ? 'تم حفظ التعديلات، والخطة بانتظار الاعتماد' : 'تم حفظ الخطة'));
       if (submit) Navigator.of(context).pop(true);
       setState(() {});
     } catch (e) {
@@ -350,7 +400,12 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
                   decoration: const InputDecoration(labelText: 'ملاحظة لمديرك (اختياري)'),
                 ),
                 const SizedBox(height: 16),
-                if (_editable) ...[
+                if (_editable && _state == 'submitted') ...[
+                  const Text('الخطة عند مديرك بانتظار الاعتماد، وبتقدر تعدّلها لحد ما يعتمدها.',
+                      textAlign: TextAlign.center, style: TextStyle(color: HootColors.muted)),
+                  const SizedBox(height: 8),
+                  BusyButton(label: 'حفظ التعديلات', icon: Icons.save_rounded, onPressed: () => _save()),
+                ] else if (_editable) ...[
                   BusyButton(label: 'إرسال للاعتماد', icon: Icons.send_rounded, onPressed: () => _save(submit: true)),
                   const SizedBox(height: 8),
                   BusyButton(label: 'حفظ كمسودة', icon: Icons.save_rounded, outlined: true, onPressed: () => _save()),
@@ -388,7 +443,22 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.local_pharmacy_rounded, color: HootColors.blue),
               title: Text(strOf(_lines[i]['partner']), style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: strOf(_lines[i]['city']).isEmpty ? null : Text(strOf(_lines[i]['city'])),
+              onTap: _editable
+                  ? () async {
+                      final l = Map<String, dynamic>.from(_lines[i]);
+                      if (await _lineDetails(l)) {
+                        setState(() {
+                          _lines[i] = l;
+                          _dirty = true;
+                        });
+                      }
+                    }
+                  : null,
+              subtitle: Text(
+                  [strOf(_lines[i]['purpose']), strOf(_lines[i]['note']), strOf(_lines[i]['city'])]
+                      .where((x) => x.isNotEmpty)
+                      .join(' · '),
+                  style: const TextStyle(fontSize: 12.5)),
               trailing: _editable
                   ? IconButton(
                       icon: const Icon(Icons.close_rounded, color: HootColors.danger),
