@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('أهلاً ${strOf(app.employee['name']).split(' ').first}',
+                Text('أهلاً ${personName(strOf(app.employee['name'])).split(' ').first}',
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                 Text(dmy(DateTime.now()), style: const TextStyle(fontSize: 12, color: HootColors.muted)),
               ]),
