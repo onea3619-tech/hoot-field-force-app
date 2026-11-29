@@ -77,7 +77,7 @@ class Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final parts = personName(name).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     final initials = parts.take(2).map((w) => w.characters.first).join();
     return Container(
       width: size,
@@ -311,4 +311,13 @@ class HootLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.asset('assets/logo_full.png', height: height);
+}
+
+/// Employee name without the leading employee number (e.g. "392 مجدي ..." -> "مجدي ...").
+String personName(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  while (parts.length > 1 && RegExp(r'^[\d\-_/.#()]+$').hasMatch(parts.first)) {
+    parts.removeAt(0);
+  }
+  return parts.join(' ');
 }
