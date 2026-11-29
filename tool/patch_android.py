@@ -54,5 +54,45 @@ for name in ("app/build.gradle", "app/build.gradle.kts"):
         s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 21", s)
         f.write_text(s, encoding="utf-8")
 
+# 4) Fixed release signing key (from GitHub Secrets), so updates install over the old app
+import os
+ks = os.environ.get("HFF_KEYSTORE")
+if ks and os.path.exists(ks) and os.environ.get("HFF_KS_PASSWORD"):
+    for name in ("app/build.gradle", "app/build.gradle.kts"):
+        f = root / name
+        if not f.exists():
+            continue
+        s = f.read_text(encoding="utf-8")
+        kts = name.endswith(".kts")
+        if kts:
+            block = (
+                '    signingConfigs {\n'
+                '        create("hoot") {\n'
+                '            storeFile = file(System.getenv("HFF_KEYSTORE"))\n'
+                '            storePassword = System.getenv("HFF_KS_PASSWORD")\n'
+                '            keyAlias = System.getenv("HFF_KEY_ALIAS") ?: "hoot"\n'
+                '            keyPassword = System.getenv("HFF_KS_PASSWORD")\n'
+                '        }\n'
+                '    }\n'
+            )
+            s = s.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("hoot")')
+        else:
+            block = (
+                '    signingConfigs {\n'
+                '        hoot {\n'
+                '            storeFile file(System.getenv("HFF_KEYSTORE"))\n'
+                '            storePassword System.getenv("HFF_KS_PASSWORD")\n'
+                '            keyAlias System.getenv("HFF_KEY_ALIAS") ?: "hoot"\n'
+                '            keyPassword System.getenv("HFF_KS_PASSWORD")\n'
+                '        }\n'
+                '    }\n'
+            )
+            s = re.sub(r"signingConfig\s*=?\s*signingConfigs\.debug", "signingConfig = signingConfigs.hoot", s)
+        s = s.replace("    buildTypes {", block + "    buildTypes {", 1)
+        f.write_text(s, encoding="utf-8")
+        print("release signing: fixed Hoot key")
+else:
+    print("WARNING: no signing secret, release uses a temporary debug key")
+
 print("android patched")
 print(manifest.read_text(encoding="utf-8"))
