@@ -5,20 +5,29 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Default server: the Odoo.sh staging (Test) branch. Changeable from the
-/// login screen (long-press the logo) without rebuilding the app.
+/// Default server: the live Odoo. Changeable from the login screen
+/// (long-press the logo) without rebuilding the app.
 const String kDefaultBaseUrl = String.fromEnvironment(
   'BASE_URL',
-  defaultValue: 'https://flex2022-alhoot-drug-test-42741321.dev.odoo.com',
+  defaultValue: 'https://houtlive.odoo.com',
 );
-const String kAppVersion = '1.0.0';
+const String kOldTestUrl = 'https://flex2022-alhoot-drug-test-42741321.dev.odoo.com';
+const String kAppVersion = '1.0.1';
 
 class AppConfig {
   static String baseUrl = kDefaultBaseUrl;
 
   static Future<void> load() async {
     final p = await SharedPreferences.getInstance();
-    baseUrl = p.getString('base_url') ?? kDefaultBaseUrl;
+    final saved = p.getString('base_url');
+    // phones set up during the trial on Test move to Live once
+    if (saved == kOldTestUrl && p.getBool('moved_to_live') != true) {
+      await p.setString('base_url', kDefaultBaseUrl);
+      await p.setBool('moved_to_live', true);
+      baseUrl = kDefaultBaseUrl;
+      return;
+    }
+    baseUrl = saved ?? kDefaultBaseUrl;
   }
 
   static Future<void> save(String url) async {
