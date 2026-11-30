@@ -12,7 +12,7 @@ const String kDefaultBaseUrl = String.fromEnvironment(
   defaultValue: 'https://houtlive.odoo.com',
 );
 const String kOldTestUrl = 'https://flex2022-alhoot-drug-test-42741321.dev.odoo.com';
-const String kAppVersion = '1.0.1';
+const String kAppVersion = '1.1.0';
 
 class AppConfig {
   static String baseUrl = kDefaultBaseUrl;
