@@ -60,15 +60,19 @@ jobs:
         env:
           HFF_KS_PASSWORD: ${{ secrets.HFF_KEYSTORE_PASSWORD }}
           HFF_KEY_ALIAS: hoot
-        run: flutter build apk --release
+        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=APP_BUILD=${{ github.run_number }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: hoot-field-force-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
-      - name: Fixed download name
-        run: cp build/app/outputs/flutter-apk/app-release.apk hoot-field-force.apk
+      - name: Fixed download name + version info for in-app updates
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk hoot-field-force.apk
+          VER=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          printf '{"build": %s, "version": "%s", "url": "https://github.com/onea3619-tech/hoot-field-force-app/releases/latest/download/hoot-field-force.apk"}\n' "${{ github.run_number }}" "$VER" > version.json
+          cat version.json
 
       # Stable link: /releases/latest/download/hoot-field-force.apk
       - uses: softprops/action-gh-release@v2
@@ -76,5 +80,7 @@ jobs:
           tag_name: app-latest
           name: "Hoot Field Force - آخر نسخة"
           body: "آخر نسخة تجريبية من تطبيق Hoot Field Force (Android). البناء رقم ${{ github.run_number }}."
-          files: hoot-field-force.apk
+          files: |
+            hoot-field-force.apk
+            version.json
           make_latest: true
