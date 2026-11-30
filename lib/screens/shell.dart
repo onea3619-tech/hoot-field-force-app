@@ -8,6 +8,7 @@ import '../main.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../tracker.dart';
+import '../update.dart';
 import '../visit_flow.dart';
 import 'customers.dart';
 import 'home.dart';
@@ -37,6 +38,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     Connectivity().checkConnectivity().then(_onConn);
     _conn = Connectivity().onConnectivityChanged.listen(_onConn);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkForUpdate(context);
+    });
   }
 
   void _onConn(List<ConnectivityResult> r) {
