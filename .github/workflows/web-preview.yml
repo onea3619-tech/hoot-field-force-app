@@ -1,0 +1,59 @@
+name: Web preview (for screenshots)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.27.1"
+          channel: stable
+          cache: true
+
+      - name: Web login patch (build copy only)
+        run: |
+          python3 - <<'PY'
+          p='lib/api.dart'; s=open(p).read()
+          s=s.replace("import 'package:flutter/material.dart';","import 'package:flutter/foundation.dart' show kIsWeb;\nimport 'package:flutter/material.dart';",1)
+          s=s.replace("  Future<void> login(String login, String password) async {\n",
+          """  Future<void> login(String login, String password) async {
+              if (kIsWeb) {
+                final r = await http.post(_u('/web/session/authenticate'), headers: {'Content-Type': 'application/json'},
+                    body: jsonEncode({'jsonrpc': '2.0', 'params': {'db': 'flex2022-alhoot-drug-test-42741321', 'login': login.trim(), 'password': password}}));
+                final j = jsonDecode(r.body);
+                if (j['error'] != null || j['result'] == null || j['result']['uid'] == null) {
+                  throw ApiException('اسم المستخدم أو كلمة السر غير صحيحة', code: 'auth');
+                }
+                sessionId = 'browser';
+                final p = await SharedPreferences.getInstance();
+                await p.setString('session_id', sessionId!);
+                return;
+              }
+          """,1)
+          open(p,'w').write(s)
+          PY
+
+      - name: Build web
+        run: |
+          flutter create --platforms web --project-name hoot_field_force .
+          flutter pub get
+          flutter build web --release --base-href /flex_hoot_field_force/static/webapp/ \
+            --dart-define=BASE_URL=https://flex2022-alhoot-drug-test-42741321.dev.odoo.com
+          cd build/web && zip -qr "$GITHUB_WORKSPACE/hff-web.zip" .
+
+      - name: Publish as separate pre-release (does not touch app-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete web-preview -y --cleanup-tag || true
+          gh release create web-preview hff-web.zip --prerelease \
+            --title "Web preview (screenshots only)" --notes "نسخة ويب مؤقتة للتصوير على Test فقط"
